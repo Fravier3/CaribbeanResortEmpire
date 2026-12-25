@@ -20,9 +20,19 @@ const $ = (q) => document.querySelector(q),
   canvas = $("canvas"),
   dialog = $("dialog"),
   key = "carib.resort.v1";
+const ownerKey = key + ".owner",
+  owner = Date.now() + "-" + Math.random();
+function activeOwner() {
+  try {
+    return localStorage.getItem(ownerKey) === owner;
+  } catch {
+    return true;
+  }
+}
 let data,
   locked = false;
 try {
+  localStorage.setItem(ownerKey, owner);
   data = JSON.parse(localStorage.getItem(key));
 } catch {}
 const s = restore(data),
@@ -77,7 +87,7 @@ function ping(f = 600) {
   } catch {}
 }
 function save() {
-  if (locked) return false;
+  if (locked || !activeOwner()) return false;
   s.at = Date.now();
   try {
     localStorage.setItem(key, JSON.stringify(s));
@@ -535,7 +545,7 @@ function hide() {
   ctx?.suspend();
 }
 window.onstorage = (e) => {
-  if (e.key !== key || !e.newValue || locked) return;
+  if (e.key !== ownerKey || activeOwner() || locked) return;
   locked = true;
   stop();
   cancelAnimationFrame(anim);
@@ -559,6 +569,7 @@ document.onvisibilitychange = () => {
 };
 window.onpageshow = (e) => {
   if (e.persisted) {
+    if (!activeOwner()) window.onstorage({ key: ownerKey });
     last = performance.now();
     refresh();
     loop();
