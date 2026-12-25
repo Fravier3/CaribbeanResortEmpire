@@ -1,3 +1,4 @@
+import { complete, next, arrivals } from "../src/jobs.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -16,10 +17,14 @@ import {
 test("Economía inicial, compras y protección de saldo", () => {
   let s = fresh();
   assert.equal(buy(s, 1), false);
-  assert.equal(collect(s, 0), 45);
+  assert.equal(next(s), arrivals);
+  s.escort = true;
+  assert.equal(complete(s, 0), 50);
+  assert.equal(complete(s, 0), 0);
+  assert.equal(next(s), 1);
   assert.equal(collect(s, 0), 0);
   assert.equal(buy(s, 1), true);
-  assert.equal(s.money, 5);
+  assert.equal(s.money, 10);
   s.money = 1e8;
   assert.equal(buy(s, 6), false);
   assert.equal(buy(s, 1, true), true);
@@ -40,16 +45,26 @@ test("El paseo llega a todas las zonas y permite ganar", () => {
   }
   assert.equal(stars(s), 55);
 });
-test("Guardar, recuperar, limitar ganancias y rechazar datos dañados", () => {
-  let s = fresh();
-  s.sites[0].bank = 0;
+test("No se cobra sin trabajar y se conserva el saldo antiguo", () => {
+  const s = fresh();
+  s.sites[0].staff = true;
+  tick(s, 9999);
   tick(s, 90000, true);
-  assert.equal(s.sites[0].bank, 360);
-  s.money = 100;
-  buy(s, 0, true);
-  const before = s.money;
-  tick(s, 999999, true);
-  assert.ok(Math.abs(s.money - before - 14400 * 0.12 * income(0, 1)) < 0.01);
-  assert.deepEqual(restore(JSON.parse(JSON.stringify(s))), s);
+  assert.equal(s.money, 35);
+  delete s.served;
+  s.sites[0].bank = 47;
+  assert.equal(restore(s).money, 82);
+  assert.equal(restore(s).money, 82);
   assert.equal(restore({ ...s, money: -1 }).money, 35);
+});
+test("Se puede completar todo el resort con encargos", () => {
+  let s = fresh();
+  for (let j = 0; j < 800 && stars(s) < 55; j++) {
+    const i = next(s);
+    if (i === arrivals) {
+      s.escort = true;
+      assert.ok(complete(s, s.job) > 0);
+    } else assert.ok(buy(s, i));
+  }
+  assert.equal(stars(s), 55);
 });

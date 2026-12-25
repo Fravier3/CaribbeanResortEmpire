@@ -28,19 +28,29 @@ try {
   await page.goto("http://127.0.0.1:4179/CaribbeanResortEmpire/");
   await page.waitForSelector(".pin.cash");
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => 1));
-  await page.tap("#goal");
-  await page.waitForFunction(() =>
-    document.querySelector("#goal b").textContent.includes("Construir"),
-  );
-  console.log("Cobro OK");
-  await page.tap("#goal");
-  await page.waitForFunction(
-    () => document.querySelector("#rank span").textContent === "2 / 55",
-  );
-  console.log("Bar OK");
-  await page.tap("#manage");
-  await page.waitForSelector("#hire");
-  await page.tap("#close");
+  const act = async (label) => {
+    await page.waitForFunction(
+      (t) => document.querySelector("#goal b").textContent.startsWith(t),
+      label,
+    );
+    await page.tap("#goal");
+  };
+  await act("Recibe");
+  await act("Lleva");
+  await page.waitForSelector("#code");
+  const room = await page.textContent("#code");
+  await page.getByRole("button", { name: room, exact: true }).tap();
+  await act("Construir");
+  await page.waitForSelector('#rank span:text-is("2 / 55")');
+  console.log("Llegada, llave y construcción OK");
+  await act("Recibe");
+  await act("Lleva");
+  await page.waitForSelector("#recipe");
+  const choices = (await page.textContent("#recipe")).split(" → ");
+  for (const x of choices)
+    await page.getByRole("button", { name: x, exact: true }).tap();
+  await page.waitForSelector('#rate:text-is("2 servicios")');
+  console.log("Servicio del bar OK");
   await page.context().setOffline(true);
   await page.reload();
   await page.waitForFunction(

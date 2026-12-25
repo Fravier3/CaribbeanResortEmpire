@@ -113,8 +113,16 @@ export function view(canvas, s) {
     }
     piles.push(bake(pile));
   });
+  const client = group(scene);
+  person(client, 0xe72983, 0.97, false, 0xfbaf7c);
+  shape(client, "soft", 0xffb309, 0.66, 0.46, 0.14, 0.52, 0.72, 0.52);
+  shape(client, "soft", 0x603241, 0.66, 0.87, 0.14, 0.27, 0.14, 0.11);
+  shape(client, "soft", 0xfff3d5, 0.66, 0.46, 0.14, 0.14, 0.74, 0.55);
+  shape(client, "ball", 0x552231, 0, 2, -0.08, 0.56, 0.48, 0.54);
+  bake(client);
+  const yaw = context ? 0.34 : 0;
   const hero = group(scene);
-  bake(person(group(hero), 0xff4c26, 0.88));
+  bake(person(group(hero), 0xff4c26, 1.04));
   const cash = group(hero, 0, 0.73, -0.39);
   for (let j = 0; j < 6; j++) {
     shape(cash, "soft", 0x28c360, 0, j * 0.11, 0, 0.77, 0.105, 0.41);
@@ -145,7 +153,7 @@ export function view(canvas, s) {
   const v = new T.Vector3();
   let w,
     h,
-    angle = 0.84,
+    angle = 0.64,
     zoom = 1,
     x = s.x,
     z = s.z - 1.5,
@@ -155,8 +163,8 @@ export function view(canvas, s) {
     h = innerHeight;
     r.setPixelRatio(Math.min(devicePixelRatio, 1.65));
     r.setSize(w, h, false);
-    let span = Math.max(14.7, Math.min(36, (22 * w) / h)) * zoom;
-    if (h < 500 && w > h) span = Math.min(41, (16 * w) / h) * zoom;
+    let span = Math.max(11.6, Math.min(30, (17 * w) / h)) * zoom;
+    if (h < 500 && w > h) span = Math.min(33, (13 * w) / h) * zoom;
     cam.right = span / 2;
     cam.left = -cam.right;
     cam.top = (span * h) / w / 2;
@@ -171,11 +179,15 @@ export function view(canvas, s) {
   }
   function ground(a, b) {
     return [
-      x + ((2 * a) / w - 1) * cam.right,
-      z + (((2 * b) / h - 1) * cam.top) / Math.sin(angle),
+      x +
+        ((2 * a) / w - 1) * cam.right * Math.cos(yaw) +
+        ((((2 * b) / h - 1) * cam.top) / Math.sin(angle)) * Math.sin(yaw),
+      z -
+        ((2 * a) / w - 1) * cam.right * Math.sin(yaw) +
+        ((((2 * b) / h - 1) * cam.top) / Math.sin(angle)) * Math.cos(yaw),
     ];
   }
-  for (const actor of [hero, arrow, ...tourists, ...launches])
+  for (const actor of [client, hero, arrow, ...tourists, ...launches])
     actor.traverse((a) => (a.castShadow = false));
   const shade = group(scene);
   shape(shade, "tube", 0xc89055, 0, 0, 0, 1.12, 0.03, 0.76);
@@ -186,7 +198,11 @@ export function view(canvas, s) {
     let k = 1 - Math.exp(-dt * 6);
     x += (s.x - x) * k;
     z += (s.z - (h < 500 ? 0.65 : 1.65) - z) * k;
-    cam.position.set(x, 50 * Math.sin(angle), z + 50 * Math.cos(angle));
+    cam.position.set(
+      x + 50 * Math.cos(angle) * Math.sin(yaw),
+      50 * Math.sin(angle),
+      z + 50 * Math.cos(angle) * Math.cos(yaw),
+    );
     cam.lookAt(x, 0, z);
     shade.position.set(s.x, 0.11, s.z);
     hero.position.set(
@@ -199,10 +215,24 @@ export function view(canvas, s) {
     hero.rotation.y = heading;
     hero.rotation.z = walking ? 0.085 * Math.sin(12 * t) : 0;
     cash.visible = haul > 0;
-    arrow.position.set(s.x, 2.55 + Math.sin(t * 4) * 0.11, s.z);
+    client.visible = s.escort || target === 11;
+    const tx = s.escort ? s.x - 1 : 3,
+      tz = s.escort ? s.z + 0.45 : 5;
+    client.position.set(
+      tx,
+      0.12 + Math.abs(Math.sin(t * 6)) * (walking ? 0.09 : 0.03),
+      tz,
+    );
+    client.rotation.y = s.escort ? heading : 0.17;
+    const [ax, az] = pad(target);
+    arrow.position.set(
+      ax,
+      (target === 11 ? 2.6 : 1.1) + Math.sin(t * 4) * 0.14,
+      az,
+    );
     const n = opened(s);
     boards.forEach((a, i) => {
-      a.visible = lots[i][5] <= n;
+      a.visible = i === target;
       const b = s.sites[i],
         m = a.children[0];
       piles[i].visible = b.bank >= 1;
@@ -221,7 +251,7 @@ export function view(canvas, s) {
       ring.scale.setScalar(1 + 0.08 * Math.sin(t * 5));
     }
     tourists.forEach((a, i) => {
-      a.visible = i < Math.min(14, 3 + n);
+      a.visible = i < Math.min(10, n - 1);
       if (!a.visible) return;
       let f = t * (0.38 + i * 0.012) + i * 2,
         dx = i % 2 ? Math.sin(f) * 5.7 : i % 3 ? 1.1 : -1.2,
@@ -239,7 +269,7 @@ export function view(canvas, s) {
       );
       a.rotation.y = Math.atan2(-17 * Math.sin(f), 14 * Math.cos(f));
     });
-    let night = Math.max(0, -Math.cos((t * Math.PI) / 100));
+    let night = Math.max(0, -Math.cos((t * Math.PI) / 100)) * 0.75;
     sky.intensity = 1.9 - 0.58 * night;
     sky.color.set(0xfffaff).lerp(new T.Color(0x809eff), night);
     sun.intensity = 2.02 - 1.38 * night;
@@ -260,7 +290,7 @@ export function view(canvas, s) {
         buildings,
         boards,
         piles,
-        tourists,
+        tourists: [...tourists, client],
         launches,
         hero,
         arrow,
@@ -269,12 +299,13 @@ export function view(canvas, s) {
       });
   }
   return {
+    yaw,
     frame,
     project,
     ground,
     build,
     zoom() {
-      zoom = zoom === 1 ? 1.55 : 1;
+      zoom = zoom === 1 ? 1.85 : 1;
       resize();
       return zoom;
     },

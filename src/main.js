@@ -1,20 +1,18 @@
+import { arrivals, next, pay, complete, guest, challenge, tasks } from "./jobs";
 import "./game.css";
 import { view } from "./view";
 import {
   lots,
   pad,
   buy,
-  collect,
   tick,
   restore,
   opened,
   price,
-  rate,
   stars,
   wage,
   route,
   walkable,
-  income,
 } from "./economy";
 const $ = (q) => document.querySelector(q),
   canvas = $("canvas"),
@@ -61,7 +59,7 @@ let target = -1,
   toastTimer,
   near = -1,
   action = null,
-  goal = 0,
+  goal = 11,
   focused = -1;
 function toast(text) {
   $("#notice").textContent = text;
@@ -97,9 +95,6 @@ function save() {
   }
 }
 function resume() {
-  const gap = (Date.now() - s.at) / 1000,
-    v = tick(s, gap, true);
-  if (gap > 30 && v >= 1) toast("Durante tu ausencia se generaron " + money(v));
   save();
 }
 resume();
@@ -117,7 +112,7 @@ function go(i, kind = "visit") {
   dialog.close();
   stop();
   cancel();
-  if (opened(s) < lots[i][5]) {
+  if (i !== arrivals && opened(s) < lots[i][5]) {
     toast("Primero abre " + lots[lots[i][5] - 1][0]);
     return;
   }
@@ -127,19 +122,11 @@ function go(i, kind = "visit") {
   ping(380);
 }
 function nearest() {
+  if (Math.hypot(s.x - 3, s.z - 5) < 0.85) return arrivals;
   return lots.findIndex((_, i) => {
     const [x, z] = pad(i);
     return Math.hypot(x - s.x, z - s.z) < 0.86;
   });
-}
-function cash(i) {
-  const v = collect(s, i);
-  if (v) {
-    haul = 1.8;
-    ping();
-    toast("+" + money(v) + "  ·  " + lots[i][0]);
-    save();
-  }
 }
 function burst(i) {
   const [a, b] = pad(i),
@@ -174,27 +161,62 @@ function burst(i) {
 }
 function purchase(i, staff = false) {
   if (buy(s, i, staff)) {
+    if (!staff && stars(s) === 55)
+      modal(
+        "¡Resort completo!",
+        "<p>Conseguiste las 55 estrellas y terminaste las dos islas.</p><p>Huéspedes atendidos · " +
+          s.served +
+          "</p><small>Puedes seguir aceptando encargos.</small>",
+      );
     world.build(i);
     burst(i);
     save();
     ping(880);
     toast(
       staff
-        ? "¡Cobro automático activado!"
+        ? "¡Equipo contratado! +50 % por servicio"
         : lots[i][0] + " · Nivel " + s.sites[i].level,
     );
-  } else toast("Falta dinero. Recoge los cobros verdes.");
+  } else toast("Atiende a otro huésped para ganar dinero.");
 }
 function visit(i, kind) {
+  if (dialog.open) return;
+  if (i === arrivals) {
+    if (next(s) === arrivals) {
+      s.escort = true;
+      save();
+      ping();
+      toast(guest(s) + " te sigue");
+    }
+    return;
+  }
   const b = s.sites[i];
-  if (!b.level) {
+  if (kind === "manage" && b.level) return detail(i);
+  if (i !== next(s)) {
+    if (!b.level) toast("Completa el encargo marcado antes de construir.");
+    return;
+  }
+  if (!b.level || !s.escort) {
     purchase(i);
     return;
   }
-  cash(i);
-  if (kind === "staff") purchase(i, true);
-  else if (kind === "level") purchase(i);
-  else if (kind === "manage") detail(i);
+  challenge(
+    s,
+    i,
+    modal,
+    () => {
+      const result = complete(s, i);
+      if (!result) return;
+      save();
+      close();
+      ping(840);
+      burst(i);
+      haul = 1.7;
+      toast("¡Servicio completo!  +" + money(result));
+    },
+    ping,
+    save,
+  );
 }
 function modal(title, html) {
   stop();
@@ -222,29 +244,26 @@ function detail(i) {
     "<p>Nivel " +
       b.level +
       " de 5 · " +
-      money(income(i, b.level)) +
-      "/s</p><p>" +
+      money(pay(s, i)) +
+      " por servicio</p><p>" +
       (b.staff
-        ? "El equipo cobra automáticamente."
-        : "Pasa por el círculo verde para cobrar.") +
+        ? "Tu equipo añade un 50 % al pago base."
+        : "Contrata ayuda para ganar un 50 % adicional del pago base.") +
       "</p>" +
       (b.level < 5
-        ? '<button class="cta" id="raise">Mejorar a ' +
-          money(income(i, b.level + 1)) +
-          "/s <span>" +
+        ? '<button id="raise" class="cta">Subir nivel <span>' +
           money(price(i, b.level)) +
           "</span></button>"
-        : "<p>¡Nivel máximo!</p>") +
+        : "<p>Nivel máximo</p>") +
       (!b.staff
-        ? '<button id="hire">Contratar personal <span>' +
+        ? '<button id="hire">Contratar <span>' +
           money(wage(i)) +
           "</span></button>"
         : "") +
-      "<small>Disponible · " +
+      "<small>Saldo · " +
       money(s.money) +
       "</small>",
   );
-  focused = i;
   for (const [id, staff] of [
     ["#hire", true],
     ["#raise", false],
@@ -278,9 +297,7 @@ function map() {
             name +
             "<span>" +
             (b.level
-              ? b.staff
-                ? "Auto · " + money(income(i, b.level)) + "/s"
-                : money(b.bank)
+              ? "Nivel " + b.level
               : need > n
                 ? "Cerrado"
                 : money(cost)) +
@@ -298,7 +315,7 @@ $("#map").onclick = $("#rank").onclick = map;
 $("#settings").onclick = () => {
   modal(
     "Caribbean Resort Empire",
-    '<small>Puerto Rico · v1.1</small><p>Arrastra para caminar o toca un destino. En computadora usa WASD o las flechas.</p><p>Pisa los círculos verdes para cobrar y los amarillos para construir. Toca Mejorar junto a un negocio para contratar personal o subir de nivel.</p><p>Las cajas guardan 90 segundos de ventas. Con personal, el dinero va directo a tu saldo. Fuera del juego produces al 12 % por hasta 4 horas.</p><button id="sound">Sonido · ' +
+    '<small>Puerto Rico · v2.0</small><p>Recibe a la persona de la maleta y acompáñala al destino marcado. Toca el botón amarillo para caminar o arrastra sobre la arena.</p><p>Completa el encargo para cobrar. Si aciertas a la primera, ganas un 25 % extra. Invierte en nuevos locales o usa el mapa para mejorarlos.</p><p>El dinero solo cambia cuando trabajas o inviertes. Consigue las 55 estrellas para completar el resort.</p><button id="sound">Sonido · ' +
       (s.sound ? "Sí" : "No") +
       "</button><small>El progreso se guarda en este navegador.</small>",
   );
@@ -313,103 +330,58 @@ $("#zoom").onclick = () => {
   $("#zoom").textContent = world.zoom() === 1 ? "−" : "+";
 };
 $("#manage").onclick = () => {
-  if (near >= 0) detail(near);
+  if (s.sites[near]?.level) detail(near);
 };
-function pin(i) {
-  const a = document.createElement("button");
-  a.className = "pin";
-  a.innerHTML = "<small>" + lots[i][0] + "</small><span></span>";
-  a.onclick = () => go(i, near === i ? "manage" : "visit");
-  $("#pins").append(a);
-  return a;
-}
-const pins = lots.map((_, i) => pin(i));
 function text(node, str) {
   if (node.textContent !== str) node.textContent = str;
 }
+const pointer = document.createElement("button");
+pointer.className = "pin target cash";
+$("#pins").append(pointer);
 function updateUI() {
-  const n = opened(s);
+  goal = next(s);
   text($("strong"), money(s.money));
-  text($("#rate"), "+" + money(rate(s)) + "/s");
+  text($("#rate"), s.served + (s.served === 1 ? " servicio" : " servicios"));
   text($("#rank span"), stars(s) + " / 55");
-  const aim = n < lots.length ? n : s.sites.findIndex((b) => b.level < 5);
-  let best = -1;
-  s.sites.forEach((b, i) => {
-    if (b.bank >= 1 && (best < 0 || b.bank > s.sites[best].bank)) best = i;
-  });
-  const cost = aim < 0 ? 0 : price(aim, s.sites[aim].level),
-    collecting = s.money < cost && best >= 0;
-  goal = collecting ? best : aim;
-  const order =
-    goal < 0
-      ? "¡Resort completo!"
-      : collecting
-        ? "Cobrar " + money(s.sites[goal].bank)
-        : s.money < cost
-          ? "Faltan " + money(cost - s.money)
-          : (s.sites[goal].level ? "Mejorar " : "Construir ") + money(cost);
+  const pickup = goal === arrivals,
+    working = s.escort;
+  const label = pickup
+    ? "Recibe a " + guest(s)
+    : working
+      ? "Lleva a " + guest(s) + " a " + lots[goal][0]
+      : (s.sites[goal].level ? "Mejorar " : "Construir ") + lots[goal][0];
+  const title = pickup
+    ? "PASO 1 DE 2   ·   " + lots[s.job][0].toUpperCase()
+    : working
+      ? "PASO 2 DE 2   ·   +" + money(pay(s, s.job))
+      : "INVERSIÓN   ·   " + money(price(goal, s.sites[goal].level));
+  text($("#goal small"), title);
+  text($("#goal b"), target === goal ? "En camino…" : label);
+  $("#manage").hidden =
+    !s.sites[near]?.level || near === goal || innerWidth < 510;
+  const [x, z] = pad(goal),
+    [u, v] = world.project(x, pickup ? 2.1 : 0.4, z);
+  let a = Math.max(75, Math.min(innerWidth - 75, u + (pickup ? 24 : 0))),
+    y = Math.max(105, Math.min(innerHeight - 115, v - (pickup ? 83 : 55)));
+  pointer.style.transform =
+    "translate(" +
+    Math.round(a) +
+    "px," +
+    Math.round(y) +
+    "px) translate(-50%,-50%)";
   text(
-    $("#goal small"),
-    goal < 0 ? "55 ESTRELLAS" : lots[goal][0].toUpperCase(),
+    pointer,
+    pickup
+      ? "¡Hola! Soy " + guest(s)
+      : working
+        ? lots[goal][0]
+        : money(price(goal, s.sites[goal].level)),
   );
-  text($("#goal b"), order);
-  $("#manage").hidden = near < 0 || !s.sites[near].level;
-  const seen = [];
-  const orderPins = pins
-    .map((_, i) => i)
-    .sort(
-      (a, b) =>
-        (b === target ? 4 : b === goal ? 3 : b < n ? 2 : 0) -
-        (a === target ? 4 : a === goal ? 3 : a < n ? 2 : 0),
-    );
-  for (const i of orderPins) {
-    let pin = pins[i],
-      b = s.sites[i],
-      visible = i <= n;
-    const [x, z] = pad(i),
-      [u, v] = world.project(x, 0.2, z);
-    let a = Math.round(u),
-      y = Math.round(v - 58);
-    if (
-      a < 41 ||
-      a > innerWidth - 41 ||
-      y < 65 ||
-      y > innerHeight - 65 ||
-      seen.some(([x, y2]) => Math.abs(x - a) < 92 && Math.abs(y2 - y) < 49)
-    )
-      visible = false;
-    pin.hidden = !visible;
-    if (!visible) continue;
-    seen.push([a, y]);
-    pin.style.transform =
-      "translate(" + a + "px," + y + "px) translate(-50%,-50%)";
-    const cls =
-      "pin " +
-      (b.level ? "cash" : s.money >= lots[i][3] ? "available" : "locked") +
-      (i === target ? " target" : "");
-    if (pin.className !== cls) pin.className = cls;
-    text(
-      pin.lastChild,
-      b.level
-        ? b.staff
-          ? "+" + money(income(i, b.level)) + "/s"
-          : money(b.bank)
-        : money(lots[i][3]),
-    );
-  }
+  pointer.hidden = target === goal || dialog.open;
 }
-$("#goal").onclick = () =>
-  goal < 0
-    ? map()
-    : go(
-        goal,
-        s.sites[goal].level &&
-          goal >= 0 &&
-          opened(s) === lots.length &&
-          s.money >= price(goal, s.sites[goal].level)
-          ? "level"
-          : "visit",
-      );
+pointer.onclick = $("#goal").onclick = () => {
+  if (goal !== target) go(goal);
+};
 canvas.onpointerdown = (e) => {
   if (!e.isPrimary) return;
   canvas.setPointerCapture(e.pointerId);
@@ -435,14 +407,17 @@ canvas.onpointerup = (e) => {
   if (!e.isPrimary) return;
   if (stick && !vel) {
     const [x, z] = world.ground(...stick);
-    const i = lots.findIndex(
-      ([, a, b], j) =>
-        j <= opened(s) &&
-        Math.abs(a - x) < 2.35 &&
-        z > b - 2.65 &&
-        z < b + 2.88,
-    );
-    if (i >= 0) go(i, near === i ? "manage" : "visit");
+    const i =
+      Math.hypot(x - 3, z - 5) < 1.2
+        ? arrivals
+        : lots.findIndex(
+            ([, a, b], j) =>
+              j <= opened(s) &&
+              Math.abs(a - x) < 2.35 &&
+              z > b - 2.65 &&
+              z < b + 2.88,
+          );
+    if (i >= 0) go(i, i === goal ? "visit" : "manage");
     else {
       cancel();
       path = route(s, x, z);
@@ -481,6 +456,11 @@ function step(dt) {
       s.z += (dz / d) * speed;
     }
   } else {
+    const yaw = world.yaw;
+    [dx, dz] = [
+      dx * Math.cos(yaw) + dz * Math.sin(yaw),
+      dz * Math.cos(yaw) - dx * Math.sin(yaw),
+    ];
     const d = Math.max(1, Math.hypot(dx, dz));
     if (walkable(s, s.x + (dx * speed) / d, s.z)) s.x += (dx * speed) / d;
     if (walkable(s, s.x, s.z + (dz * speed) / d)) s.z += (dz * speed) / d;
@@ -490,14 +470,14 @@ function step(dt) {
   if (!path.length && target >= 0) {
     if (target === near) visit(near, action);
     cancel();
-  } else if (target < 0 && near >= 0 && near <= opened(s) && near !== prev)
-    visit(near, "visit");
-  else if (
-    near >= 0 &&
-    s.sites[near].bank >= income(near, s.sites[near].level) * 3 &&
-    s.sites[near].level
+  } else if (
+    target < 0 &&
+    near === goal &&
+    near !== prev &&
+    (dx || dz) &&
+    (s.escort || goal === arrivals)
   )
-    cash(near);
+    visit(near, "visit");
   return dx || dz ? [dx, dz] : null;
 }
 function loop(now = performance.now()) {
@@ -511,7 +491,7 @@ function loop(now = performance.now()) {
   let walking = null;
   for (let left = dt; left > 0; left -= 0.025)
     walking = step(Math.min(left, 0.025)) || walking;
-  world.frame(dt, walking, target, haul);
+  world.frame(dt, walking, next(s), haul);
   updateUI();
   if (now - lastSave > 2500) {
     save();

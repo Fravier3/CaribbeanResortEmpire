@@ -1,8 +1,8 @@
 // Fixed orthographic camera. Render the same instanced 3D meshes into
 // reusable transparent sprites when a WebGL context isn't available.
 import * as T from "three";
-const sn = Math.sin(0.84),
-  cs = Math.cos(0.84);
+const sn = Math.sin(0.64),
+  cs = Math.cos(0.64);
 function raster(group, scale, angle = 0) {
   const model = new T.Matrix4().makeRotationY(angle).scale(group.scale);
   const mat = new T.Matrix4(),

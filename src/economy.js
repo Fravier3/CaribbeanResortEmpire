@@ -1,4 +1,4 @@
-// Nombre, centro X/Z, inversión, ingreso por segundo, aperturas necesarias.
+// Nombre, centro X/Z, inversión, factor de producción histórico, aperturas necesarias.
 export const lots = [
   ["Cabaña", -3.5, 0, 40, 4, 0],
   ["Bar de cocos", 3.5, 0, 75, 7, 1],
@@ -18,6 +18,11 @@ export const income = (i, l) =>
 export const wage = (i) => Math.ceil(lots[i][3] * 1.4);
 export const fresh = () => ({
   money: 35,
+  served: 0,
+  turn: 0,
+  job: 0,
+  escort: false,
+  missed: false,
   x: 0,
   z: 3,
   sound: true,
@@ -25,32 +30,14 @@ export const fresh = () => ({
   time: 0,
   sites: lots.map((_, i) => ({
     level: i ? 0 : 1,
-    bank: i ? 0 : 45,
+    bank: 0,
     staff: false,
   })),
 });
 export const opened = (s) => s.sites.filter((b) => b.level).length;
 export const stars = (s) => s.sites.reduce((a, b) => a + b.level, 0);
-export const rate = (s) =>
-  s.sites.reduce((a, b, i) => a + income(i, b.level), 0);
-export function tick(s, dt, away = false) {
-  dt = Math.min(Math.max(0, dt), away ? 14400 : 5);
-  let total = 0;
-  s.sites.forEach((b, i) => {
-    if (!b.level) return;
-    const r = income(i, b.level),
-      value = r * dt * (away ? 0.12 : 1);
-    if (b.staff) {
-      s.money += value;
-      total += value;
-    } else {
-      const gain = Math.min(r * 90 - b.bank, value);
-      b.bank += gain;
-      total += gain;
-    }
-  });
-  if (!away) s.time += dt;
-  return total;
+export function tick(s, dt) {
+  s.time += Math.max(0, Math.min(dt, 2));
 }
 export function buy(s, i, staff = false) {
   const b = s.sites[i];
@@ -60,7 +47,15 @@ export function buy(s, i, staff = false) {
   if (s.money < cost) return false;
   s.money -= cost;
   if (staff) b.staff = true;
-  else b.level++;
+  else {
+    if (!b.level) {
+      s.job = i;
+      s.turn = 0;
+      s.escort = false;
+      s.missed = false;
+    }
+    b.level++;
+  }
   return true;
 }
 export function collect(s, i) {
@@ -89,9 +84,23 @@ export function restore(v) {
     )
   )
     return fresh();
+  if (!Number.isInteger(v.served)) {
+    Object.assign(v, {
+      served: 0,
+      job: 0,
+      turn: 0,
+      escort: false,
+      missed: false,
+    });
+    v.sites.forEach((b, i) => {
+      collect(v, i);
+      b.bank = 0;
+    });
+  }
   return v;
 }
-export const pad = (i) => [lots[i][1], lots[i][2] + (i === 8 ? 2.5 : 2)];
+export const pad = (i) =>
+  i === 11 ? [3, 5] : [lots[i][1], lots[i][2] + (i === 8 ? 2.5 : 2)];
 export function walkable(s, x, z) {
   if (!(
     (x / 13.65) ** 2 + (z / 10.5) ** 2 < 1 ||

@@ -359,3 +359,210 @@ article p {
     display: none;
   }
 }
+:root {
+  --navy: #102f45;
+}
+#fund,
+#rank,
+#settings,
+#map,
+#zoom {
+  background: linear-gradient(#1b4664, #102c46);
+  color: white;
+  border: 1px solid #365b71;
+  box-shadow:
+    0 4px 0 #071f39,
+    0 8px 13px #00253942,
+    inset 0 2px 0 #ffffff24;
+}
+#fund {
+  padding: 7px 17px 7px 9px;
+}
+#fund i {
+  background: linear-gradient(135deg, #fffa95, #ffb21c);
+  border: 3px solid #ffdf43;
+  box-shadow:
+    0 3px 0 #df7916,
+    inset 0 2px 3px #e19604;
+  color: #9c5200;
+}
+#rank {
+  border-radius: 28px;
+  padding-inline: 14px;
+}
+#rate {
+  color: #71ead0;
+}
+#goal {
+  width: min(94%, 365px);
+  padding: 13px 18px 12px 22px;
+  border-radius: 23px;
+  background: linear-gradient(#ffe96e, #ffc530 72%, #ffb217);
+  border: 2px solid #ffe597;
+  box-shadow:
+    inset 0 3px 0 #fff4a5,
+    0 5px #dd770c,
+    0 8px #873c08,
+    0 14px 22px #02244566;
+}
+#goal b {
+  font-size: clamp(18px, 5.1vw, 23px);
+  line-height: 1.07;
+}
+#goal small {
+  margin-bottom: 3px;
+  letter-spacing: 1.25px;
+}
+#goal i {
+  color: white;
+  background: #103650;
+  box-shadow: 0 2px #faf478;
+  flex-shrink: 0;
+}
+.pin.cash {
+  background: #fff;
+  color: #153855;
+  padding: 8px 16px;
+  font: 800 15px Nunito;
+  border-radius: 23px;
+  box-shadow:
+    0 4px 0 #d8edf1,
+    0 9px 14px #0529414d;
+}
+.pin.target {
+  outline: 0;
+  animation: float 1s ease-in-out infinite alternate;
+}
+@keyframes float {
+  to {
+    margin-top: -6px;
+  }
+}
+dialog {
+  background: linear-gradient(#fff, #e2f7fb);
+  border-radius: 30px;
+  padding: 22px;
+}
+.ticket {
+  text-align: center;
+}
+.ticket small {
+  color: #097261;
+  letter-spacing: 1px;
+}
+#code {
+  display: inline-block;
+  background: #103650;
+  color: #fff;
+  padding: 5px 10px;
+  border-radius: 10px;
+}
+.choices,
+.pool {
+  display: flex;
+  gap: 7px;
+}
+.choices button,
+.pool button {
+  justify-content: center;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  font-size: clamp(20px, 6vw, 29px);
+  padding: 6px 2px;
+  height: 66px;
+}
+.choices .key {
+  background: linear-gradient(#ffef86, #ffbd21);
+  box-shadow:
+    0 5px #ca7314,
+    inset 0 3px #fff6ae;
+  height: 95px;
+  border-color: #ffda5e;
+}
+#recipe {
+  font-size: 28px;
+}
+#feedback {
+  font-size: 14px;
+  min-height: 20px;
+  color: #135b6b;
+}
+.pool {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: linear-gradient(145deg, #03aacb, #73f5e7);
+  padding: 12px;
+  border-radius: 20px;
+}
+.pool button {
+  background: none;
+  box-shadow: none;
+  border: none;
+  margin: 0;
+  font-size: 31px;
+}
+.gauge {
+  height: 32px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #ef8453 35%, #16ca85 35% 65%, #ef8453 65%);
+  position: relative;
+  margin: 28px auto;
+}
+.gauge div {
+  position: absolute;
+  width: 8px;
+  background: white;
+  border: 2px solid #183649;
+  height: 48px;
+  top: -8px;
+  border-radius: 7px;
+  animation: sweep 1.5s linear infinite alternate;
+}
+@keyframes sweep {
+  from {
+    left: 0;
+  }
+  to {
+    left: calc(100% - 8px);
+  }
+}
+#brake {
+  justify-content: center;
+  background: #ffda49;
+}
+@media (max-height: 510px) {
+  #goal {
+    width: 265px;
+    padding: 7px 14px;
+  }
+  #goal b {
+    font-size: 17px;
+  }
+  dialog {
+    padding: 10px 16px;
+  }
+  h2 {
+    font-size: 21px;
+    margin: 4px 40px 9px 0;
+  }
+  .ticket p {
+    margin: 5px;
+  }
+  .choices .key {
+    height: 70px;
+  }
+  .pool button {
+    height: 44px;
+  }
+  .ticket small {
+    display: none;
+  }
+}
+.pin.cash {
+  transform-origin: 0 0;
+}
+.pin.cash:after {
+  border-top: 12px solid white;
+  bottom: -13px;
+}
