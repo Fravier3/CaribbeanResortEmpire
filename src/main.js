@@ -288,7 +288,7 @@ $("#map").onclick = $("#rank").onclick = map;
 $("#settings").onclick = () => {
   modal(
     "Caribbean Resort Empire",
-    '<small>Puerto Rico · v1.0</small><p>Arrastra para caminar o toca un destino. En computadora usa WASD o las flechas.</p><p>Pisa los círculos verdes para cobrar y los amarillos para construir. Toca Mejorar junto a un negocio para contratar personal o subir de nivel.</p><p>Las cajas guardan 90 segundos de ventas. Con personal, el dinero va directo a tu saldo. Fuera del juego produces al 12 % por hasta 4 horas.</p><button id="sound">Sonido · ' +
+    '<small>Puerto Rico · v1.1</small><p>Arrastra para caminar o toca un destino. En computadora usa WASD o las flechas.</p><p>Pisa los círculos verdes para cobrar y los amarillos para construir. Toca Mejorar junto a un negocio para contratar personal o subir de nivel.</p><p>Las cajas guardan 90 segundos de ventas. Con personal, el dinero va directo a tu saldo. Fuera del juego produces al 12 % por hasta 4 horas.</p><button id="sound">Sonido · ' +
       (s.sound ? "Sí" : "No") +
       "</button><small>El progreso se guarda en este navegador.</small>",
   );

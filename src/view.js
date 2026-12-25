@@ -1,13 +1,21 @@
+import { software } from "./software";
 import * as T from "three";
 import { bake, group, lot, terrain, person, shape, boat } from "./art";
 import { lots, pad, opened } from "./economy";
 
 export function view(canvas, s) {
-  const r = new T.WebGLRenderer({
-    canvas,
+  const context = canvas.getContext("webgl2", {
     antialias: true,
     powerPreference: "high-performance",
   });
+  const r = context
+    ? new T.WebGLRenderer({
+        context,
+        canvas,
+        antialias: true,
+        powerPreference: "high-performance",
+      })
+    : software(canvas);
   const scene = new T.Scene(),
     cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 160);
   const sky = new T.HemisphereLight(0xfffaff, 0xffdbc0, 1.88),
@@ -50,7 +58,7 @@ export function view(canvas, s) {
   water.rotation.x = -Math.PI / 2;
   water.position.y = -0.3;
   scene.add(water);
-  terrain(scene);
+  const land = terrain(scene);
   const buildings = [],
     boards = [],
     piles = [];
@@ -241,7 +249,24 @@ export function view(canvas, s) {
     water.material.uniforms.time.value = t;
     water.material.uniforms.light.value = 1 - night * 0.51;
     cam.updateMatrixWorld();
-    r.render(scene, cam);
+    if (context) r.render(scene, cam);
+    else
+      r.draw({
+        cam,
+        x,
+        z,
+        t,
+        land,
+        buildings,
+        boards,
+        piles,
+        tourists,
+        launches,
+        hero,
+        arrow,
+        ring,
+        night,
+      });
   }
   return {
     frame,

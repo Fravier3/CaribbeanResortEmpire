@@ -4,11 +4,13 @@ import { fresh } from "./src/economy.js";
 const local = process.env.BROWSER_PATH;
 const browser = await chromium.launch({
   executablePath: local,
-  args: [
-    "--use-gl=angle",
-    "--use-angle=swiftshader",
-    "--enable-unsafe-swiftshader",
-  ],
+  args: process.env.SOFTWARE
+    ? ["--disable-webgl"]
+    : [
+        "--use-gl=angle",
+        "--use-angle=swiftshader",
+        "--enable-unsafe-swiftshader",
+      ],
 });
 try {
   const page = await browser.newPage({

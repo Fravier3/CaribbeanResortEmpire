@@ -25,6 +25,7 @@ jobs:
           npx vite preview --host 127.0.0.1 --port 4179 --base=/CaribbeanResortEmpire/ &
           sleep 3
           node smoke.mjs
+          SOFTWARE=1 node smoke.mjs
           node update.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
