@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#007d99" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <title>Caribbean Resort Empire</title>
+    <link rel="manifest" href="./app.webmanifest" />
+    <link rel="icon" href="./192.png" />
+    <link rel="apple-touch-icon" href="./180.png" />
+  </head>
+  <body>
+    <canvas aria-label="Camina arrastrando o toca un destino"></canvas>
+    <div id="pins"></div>
+    <header>
+      <div id="fund">
+        <i>$</i><span><strong></strong><small id="rate"></small></span>
+      </div>
+      <button id="rank"><em>★</em><span></span></button
+      ><button id="settings" aria-label="Ajustes y ayuda">
+        <svg
+          viewBox="0 0 24 24"
+          width="26"
+          height="26"
+          stroke="currentColor"
+          stroke-width="2.6"
+          stroke-linecap="round"
+        >
+          <path d="M3 6h18M3 12h18M3 18h18" />
+          <path stroke-width="5" d="M8 5v2m8 4v2m-8 4v2" />
+        </svg>
+      </button>
+    </header>
+    <section>
+      <button id="map" aria-label="Mapa y negocios">
+        <svg
+          viewBox="0 0 24 24"
+          width="28"
+          height="28"
+          fill="#74e7bc"
+          stroke="#073c57"
+          stroke-linejoin="round"
+          stroke-width="1.8"
+        >
+          <path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3z" />
+          <path d="M9 2v17m6-14v17" />
+        </svg></button
+      ><button id="zoom" aria-label="Cambiar zoom">−</button>
+    </section>
+    <div id="notice" role="status"></div>
+    <div id="stick"><div></div></div>
+    <footer>
+      <button id="goal">
+        <span><small></small><b></b></span><i>›</i></button
+      ><button id="manage" hidden>Mejorar</button>
+    </footer>
+    <dialog>
+      <button id="close" aria-label="Cerrar">×</button>
+      <h2></h2>
+      <article></article>
+    </dialog>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
